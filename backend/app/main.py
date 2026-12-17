@@ -1,21 +1,14 @@
 from __future__ import annotations
 
-<<<<<<< HEAD
 import random
 from contextlib import asynccontextmanager
 from typing import Any
 from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
-=======
-from contextlib import asynccontextmanager
-from typing import Any
-from fastapi import Body, FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
->>>>>>> cbb0c20cf99c4f0c87108beaf0f9499a9a82639a
 from fastapi.middleware.cors import CORSMiddleware
 
 from .config import settings
 from .db import ShipmentRepository
 from .events import EventBus, WebSocketManager
-<<<<<<< HEAD
 from .models import (
     AdjustInventoryRequest,
     Branch,
@@ -31,36 +24,16 @@ from .models import (
     RecordConsumptionRequest,
     RestockRecommendation,
     RiskLevel,
-=======
-from .inventory import InventoryPredictor
-from .models import (
-    Branch,
-    BranchStatus,
-    CreateShipmentRequest,
-    InventoryForecast,
-    OverviewMetrics,
-    Priority,
-    RestockRecommendation,
-    RestockRequest,
->>>>>>> cbb0c20cf99c4f0c87108beaf0f9499a9a82639a
     Shipment,
     ShipmentDetail,
     ShipmentEvent,
     ShipmentStatus,
-<<<<<<< HEAD
     SimulateDemandSpikeRequest,
-=======
-    SimulateDemandRequest,
-    SimulateDemandResponse,
->>>>>>> cbb0c20cf99c4f0c87108beaf0f9499a9a82639a
     TelemetryIngestRequest,
     UpdateBranchRequest,
     UpdateStatusRequest,
 )
-<<<<<<< HEAD
 from .predictor import InventoryPredictor
-=======
->>>>>>> cbb0c20cf99c4f0c87108beaf0f9499a9a82639a
 from .simulator import SupplyChainSimulator
 
 
@@ -70,7 +43,6 @@ def create_app(db_path: str | None = None, auto_start_sim: bool | None = None) -
     bus = EventBus(ws_manager)
     predictor = InventoryPredictor(repo)
     simulator = SupplyChainSimulator(
-<<<<<<< HEAD
         repo, bus, interval_sec=settings.simulation_interval_sec, predictor=predictor
     )
     should_auto_start = settings.auto_start_simulator if auto_start_sim is None else auto_start_sim
@@ -131,15 +103,6 @@ def create_app(db_path: str | None = None, auto_start_sim: bool | None = None) -
 
     bus.subscribe(_on_supply_chain_event)
 
-=======
-        repo,
-        bus,
-        interval_sec=settings.simulation_interval_sec,
-        predictor=predictor,
-    )
-    should_auto_start = settings.auto_start_simulator if auto_start_sim is None else auto_start_sim
-
->>>>>>> cbb0c20cf99c4f0c87108beaf0f9499a9a82639a
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         if should_auto_start:
@@ -150,15 +113,9 @@ def create_app(db_path: str | None = None, auto_start_sim: bool | None = None) -
             await simulator.stop()
 
     app = FastAPI(
-<<<<<<< HEAD
         title="OmniChain — Shipment Tracker & Inventory Predictor",
         version="0.2.0",
         description="Path 04 Checkpoints 1 & 2: real-time shipment tracking, demand forecasting, and restock recommendations.",
-=======
-        title="Dunder Mifflin Supply Chain — Real-Time Shipment Tracker",
-        version="0.1.0",
-        description="Checkpoint 1 MVP for real-time paper shipment tracking across branches.",
->>>>>>> cbb0c20cf99c4f0c87108beaf0f9499a9a82639a
         lifespan=lifespan,
     )
 
@@ -176,43 +133,6 @@ def create_app(db_path: str | None = None, auto_start_sim: bool | None = None) -
     app.state.predictor = predictor
     app.state.simulator = simulator
 
-<<<<<<< HEAD
-=======
-    async def _broadcast_inventory_updated() -> None:
-        forecasts = predictor.compute_forecasts()
-        recommendations = predictor.compute_recommendations()
-        await bus.publish(
-            "inventory.updated",
-            {
-                "inventory": [f.model_dump() for f in forecasts],
-                "recommendations": [r.model_dump() for r in recommendations],
-            },
-        )
-
-    async def _on_supply_chain_event(envelope: dict[str, Any]) -> None:
-        event_type = envelope.get("type")
-        if event_type not in ("shipment.created", "shipment.updated", "branch.updated"):
-            return
-
-        if event_type == "shipment.updated":
-            data = envelope.get("data") or {}
-            shipment_data = data.get("shipment") or {}
-            event_data = data.get("event") or {}
-            if (
-                shipment_data.get("status") == ShipmentStatus.DELIVERED.value
-                and event_data.get("previous_status") != ShipmentStatus.DELIVERED.value
-            ):
-                repo.adjust_inventory(
-                    shipment_data["destination_branch"],
-                    shipment_data["paper_grade"],
-                    int(shipment_data["quantity_reams"]),
-                )
-
-        await _broadcast_inventory_updated()
-
-    bus.subscribe(_on_supply_chain_event)
-
->>>>>>> cbb0c20cf99c4f0c87108beaf0f9499a9a82639a
     async def _broadcast_shipment_change(
         event_name: str, shipment: Shipment, event: ShipmentEvent
     ) -> None:
@@ -355,7 +275,6 @@ def create_app(db_path: str | None = None, auto_start_sim: bool | None = None) -
         result = await simulator.tick()
         return {"updated": result is not None, "payload": result, "simulator": simulator.status_snapshot()}
 
-<<<<<<< HEAD
     # ── Checkpoint 2: Inventory Predictor & Restock Recommendations ─────────
 
     @app.get("/api/inventory", response_model=InventorySnapshot)
@@ -650,81 +569,6 @@ def create_app(db_path: str | None = None, auto_start_sim: bool | None = None) -
         channels = {"shipments", "inventory"} if inventory else {"shipments"}
         await ws_manager.connect(websocket, channels=channels)
         try:
-=======
-    @app.get("/api/inventory", response_model=list[InventoryForecast])
-    async def list_inventory() -> list[InventoryForecast]:
-        return predictor.compute_forecasts()
-
-    @app.get("/api/inventory/recommendations", response_model=list[RestockRecommendation])
-    async def list_inventory_recommendations() -> list[RestockRecommendation]:
-        return predictor.compute_recommendations()
-
-    @app.post("/api/inventory/restock", response_model=ShipmentDetail, status_code=201)
-    async def create_restock_shipment(body: RestockRequest) -> ShipmentDetail:
-        dest_branch = repo.get_branch(body.branch_code)
-        if not dest_branch:
-            raise HTTPException(status_code=400, detail=f"Unknown destination branch: {body.branch_code}")
-
-        branches_by_code = {b.code: b for b in repo.list_branches()}
-        if body.origin_branch:
-            origin_branch = repo.get_branch(body.origin_branch)
-            if not origin_branch:
-                raise HTTPException(status_code=400, detail=f"Unknown origin branch: {body.origin_branch}")
-            origin_code = origin_branch.code
-        else:
-            origin_code = predictor.pick_recommended_origin(dest_branch.code, branches_by_code)
-
-        if origin_code == dest_branch.code:
-            raise HTTPException(status_code=400, detail="Origin and destination branches must differ")
-
-        matching_rec = next(
-            (
-                r
-                for r in predictor.compute_recommendations()
-                if r.branch_code == dest_branch.code and r.paper_grade == body.paper_grade
-            ),
-            None,
-        )
-        quantity = body.quantity_reams or (matching_rec.recommended_reams if matching_rec else 300)
-        priority = body.priority or (matching_rec.priority if matching_rec else Priority.EXPRESS)
-
-        req = CreateShipmentRequest(
-            origin_branch=origin_code,
-            destination_branch=dest_branch.code,
-            paper_grade=body.paper_grade,
-            quantity_reams=quantity,
-            priority=priority,
-            carrier_unit="DM-RESTOCK-01",
-            notes=f"Restock dispatch ({priority.value}) for {dest_branch.code} — {body.paper_grade}",
-        )
-        shipment, event = repo.create_shipment(req)
-        await _broadcast_shipment_change("shipment.created", shipment, event)
-        return ShipmentDetail(shipment=shipment, events=[event])
-
-    @app.post("/api/inventory/simulate-demand", response_model=SimulateDemandResponse)
-    async def simulate_demand(
-        body: SimulateDemandRequest | None = Body(default=None),
-    ) -> SimulateDemandResponse:
-        if body and body.branch_code and not repo.get_branch(body.branch_code):
-            raise HTTPException(status_code=400, detail=f"Unknown branch: {body.branch_code}")
-
-        result = await simulator.simulate_demand_spike(
-            branch_code=body.branch_code if body else None,
-            paper_grade=body.paper_grade if body else None,
-            reams_consumed=body.reams_consumed if body else None,
-        )
-        if not result:
-            raise HTTPException(status_code=404, detail="Inventory record not found for demand simulation")
-        updated, recommendations = result
-        return SimulateDemandResponse(updated=updated, recommendations=recommendations)
-
-    @app.websocket("/ws")
-    async def websocket_endpoint(websocket: WebSocket) -> None:
-        await ws_manager.connect(websocket)
-        try:
-            forecasts = predictor.compute_forecasts()
-            recommendations = predictor.compute_recommendations()
->>>>>>> cbb0c20cf99c4f0c87108beaf0f9499a9a82639a
             await websocket.send_json(
                 {
                     "type": "snapshot",
@@ -734,13 +578,8 @@ def create_app(db_path: str | None = None, auto_start_sim: bool | None = None) -
                         "shipments": [s.model_dump() for s in repo.list_shipments()],
                         "events": [e.model_dump() for e in repo.list_recent_events(25)],
                         "simulator": simulator.status_snapshot(),
-<<<<<<< HEAD
                         "inventory": predictor.get_snapshot().model_dump(),
                         "inventory_events": [e.model_dump() for e in repo.list_inventory_events(25)],
-=======
-                        "inventory": [f.model_dump() for f in forecasts],
-                        "recommendations": [r.model_dump() for r in recommendations],
->>>>>>> cbb0c20cf99c4f0c87108beaf0f9499a9a82639a
                     },
                 }
             )
@@ -748,7 +587,6 @@ def create_app(db_path: str | None = None, auto_start_sim: bool | None = None) -
                 msg = await websocket.receive_text()
                 if msg == "ping":
                     await websocket.send_json({"type": "pong"})
-<<<<<<< HEAD
                 elif msg == "subscribe:inventory":
                     await ws_manager.enable_channel(websocket, "inventory")
                     await websocket.send_json(
@@ -757,8 +595,6 @@ def create_app(db_path: str | None = None, auto_start_sim: bool | None = None) -
                             "data": {"inventory": predictor.get_snapshot().model_dump(), "reason": "SUBSCRIBED"},
                         }
                     )
-=======
->>>>>>> cbb0c20cf99c4f0c87108beaf0f9499a9a82639a
         except WebSocketDisconnect:
             await ws_manager.disconnect(websocket)
         except Exception:
