@@ -19,6 +19,7 @@ import { NetworkMap } from './components/NetworkMap';
 import { ShipmentDetailDrawer } from './components/ShipmentDetailDrawer';
 import {
   BRANCH_STATUS_STYLE,
+  formatShipmentStatus,
   formatTimeAgo,
   STATUS_BADGE,
 } from './components/statusStyles';
@@ -329,32 +330,42 @@ export default function App() {
     >
       <ScrollTriggerSync />
 
-      <header className="ls-header">
-        <div className="ls-wrap ls-nav">
-          <a className="ls-brand" href="#top">
-            <span className="ls-brand-dot" aria-hidden="true" />
-            Dunder Mifflin Dispatch
+      <header className="sk-header">
+        <div className="sk-wrap sk-nav">
+          <a className="sk-brand" href="#top">
+            <span className="sk-brand-mark" aria-hidden="true" />
+            OmniChain
           </a>
 
-          <nav className="ls-nav-links" aria-label="Main navigation">
-            <a className="ls-nav-link" href="#tracker">
-              Control Tower
+          <nav className="sk-nav-links" aria-label="Main navigation">
+            <a className="sk-nav-link" href="#tracker">
+              Tracker
             </a>
-            <a className="ls-nav-link" href="#inventory">
+            <a className="sk-nav-link" href="#inventory">
               Inventory
             </a>
-            <a className="ls-nav-link" href="#telemetry">
-              Architecture
+            <a className="sk-nav-link" href="#telemetry">
+              Telemetry
             </a>
           </nav>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <span className={`ls-pill ${wsConnected ? 'ls-pill--pink' : ''}`}>
-              {wsConnected ? <Wifi size={12} /> : <WifiOff size={12} />}
-              {wsConnected ? 'Live WS' : 'Offline'}
+          <div className="sk-nav-actions">
+            <span className={`sk-pill ${wsConnected ? 'sk-pill--mint' : 'sk-pill--crimson-outline'}`}>
+              {wsConnected ? (
+                <>
+                  <span className="sk-pulse-dot" aria-hidden="true" />
+                  <Wifi size={12} aria-hidden="true" />
+                  Live WS
+                </>
+              ) : (
+                <>
+                  <WifiOff size={12} aria-hidden="true" />
+                  Offline
+                </>
+              )}
             </span>
-            <a href="#tracker" className="ls-btn ls-btn--primary ls-btn--sm">
-              Track Shipments
+            <a href="#tracker" className="sk-btn sk-btn--primary sk-btn--sm">
+              Track shipments
             </a>
           </div>
         </div>
@@ -367,54 +378,63 @@ export default function App() {
           onDispatchClick={() => setShowCreateModal(true)}
         />
 
-        <section className="ls-section" id="tracker" aria-labelledby="tracker-h">
-          <div className="ls-wrap">
-            <p className="ls-kicker">Operations Control Tower</p>
-            <h2 id="tracker-h" className="ls-h2">
-              Live Dispatch Board
-            </h2>
+        <section className="sk-section sk-section--inset" id="tracker" aria-labelledby="tracker-h">
+          <div className="sk-wrap">
+            <div className="sk-section-head">
+              <span className="sk-index-tag">01</span>
+              <div>
+                <p className="sk-kicker">Operations control tower</p>
+                <h2 id="tracker-h" className="sk-h2">
+                  Live dispatch board
+                </h2>
+              </div>
+            </div>
 
-            <div className="ls-board">
-              <div className="ls-board-bar">
-                <div className="ls-board-group">
-                  <span className={`ls-pill ${wsConnected ? 'ls-pill--pink' : ''}`}>
-                    {wsConnected ? <Wifi size={12} /> : <WifiOff size={12} />}
-                    {wsConnected ? 'WebSocket Connected' : 'Reconnecting'}
+            <div className="sk-board">
+              <div className="sk-board-bar">
+                <div className="sk-board-group">
+                  <span className={`sk-pill ${wsConnected ? 'sk-pill--mint' : 'sk-pill--crimson'}`}>
+                    {wsConnected ? <Wifi size={12} aria-hidden="true" /> : <WifiOff size={12} aria-hidden="true" />}
+                    {wsConnected ? 'WebSocket connected' : 'Reconnecting'}
                   </span>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: '14px', color: 'var(--color-grey)' }}>
+                  <span
+                    className="sk-tabular"
+                    style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', fontWeight: 600 }}
+                  >
                     {overview?.active_shipments ?? 0} active · {overview?.delayed ?? 0} delayed ·{' '}
                     {(overview?.total_reams ?? 0).toLocaleString()} reams
                   </span>
                 </div>
 
-                <div className="ls-board-group">
+                <div className="sk-board-group">
                   <button
                     type="button"
                     onClick={handleToggleSimulator}
-                    className={`ls-btn ls-btn--sm ${
-                      simulator.running ? 'ls-btn--active' : 'ls-btn--ghost'
+                    aria-pressed={simulator.running}
+                    className={`sk-btn sk-btn--sm ${
+                      simulator.running ? 'sk-btn--active' : 'sk-btn--ghost'
                     }`}
                   >
-                    {simulator.running ? <Pause size={14} /> : <Play size={14} />}
-                    {simulator.running ? `Auto-Sim (${simulator.ticks})` : 'Start Sim'}
+                    {simulator.running ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+                    {simulator.running ? `Auto-sim (${simulator.ticks})` : 'Start sim'}
                   </button>
-                  <button type="button" onClick={handleStepTick} className="ls-btn ls-btn--ghost ls-btn--sm">
-                    <StepForward size={14} />
-                    Step Event
+                  <button type="button" onClick={handleStepTick} className="sk-btn sk-btn--ghost sk-btn--sm">
+                    <StepForward size={14} aria-hidden="true" />
+                    Step event
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowCreateModal(true)}
-                    className="ls-btn ls-btn--primary ls-btn--sm"
+                    className="sk-btn sk-btn--primary sk-btn--sm"
                   >
-                    <Plus size={14} />
-                    New Shipment
+                    <Plus size={14} aria-hidden="true" />
+                    New shipment
                   </button>
                 </div>
               </div>
 
-              <div className="ls-board-grid">
-                <div className="ls-board-main">
+              <div className="sk-board-grid">
+                <div className="sk-board-main">
                   <NetworkMap
                     branches={branches}
                     shipments={shipments}
@@ -422,9 +442,9 @@ export default function App() {
                     onSelectShipment={handleSelectShipment}
                   />
 
-                  <div className="ls-filter-grid">
-                    <div className="ls-field">
-                      <label htmlFor="ship-search" className="ls-label">
+                  <div className="sk-filter-grid">
+                    <div className="sk-field">
+                      <label htmlFor="ship-search" className="sk-label">
                         Search shipments
                       </label>
                       <input
@@ -433,18 +453,18 @@ export default function App() {
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         placeholder="DM-2026-0001, Scranton, copy paper..."
-                        className="ls-input"
+                        className="sk-input"
                       />
                     </div>
-                    <div className="ls-field">
-                      <label htmlFor="ship-status-filter" className="ls-label">
+                    <div className="sk-field">
+                      <label htmlFor="ship-status-filter" className="sk-label">
                         Filter status
                       </label>
                       <select
                         id="ship-status-filter"
                         value={statusFilter}
                         onChange={(e) => setStatusFilter(e.target.value)}
-                        className="ls-select"
+                        className="sk-select"
                       >
                         <option value="ALL">All statuses</option>
                         <option value="ORDERED">Ordered</option>
@@ -458,7 +478,7 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="ls-ship-list" role="list" aria-label="Paper shipments" data-lenis-prevent>
+                  <div className="sk-ship-list" role="list" aria-label="Paper shipments" data-lenis-prevent>
                     {filteredShipments.map((ship) => {
                       const badge = STATUS_BADGE[ship.status];
                       const isFlashing = flashTracking === ship.tracking_code;
@@ -468,35 +488,53 @@ export default function App() {
                           type="button"
                           role="listitem"
                           onClick={() => handleSelectShipment(ship)}
-                          className={`ls-ship-row ${isFlashing ? 'is-flashing' : ''}`}
+                          className={`sk-ship-row ${isFlashing ? 'is-flashing' : ''}`}
                         >
-                          <div className="ls-truncate">
-                            <div style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: '14px' }}>
+                          <div className="sk-truncate">
+                            <div
+                              className="sk-tabular"
+                              style={{ fontWeight: 600, fontSize: 'var(--text-sm)', color: 'var(--text-primary)' }}
+                            >
                               {ship.tracking_code}
                             </div>
-                            <div style={{ fontSize: '11px', color: 'var(--color-grey)' }}>
+                            <div
+                              className="sk-tabular"
+                              style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}
+                            >
                               {ship.origin_branch} → {ship.destination_branch} @{ship.current_branch}
                             </div>
                           </div>
-                          <div className="ls-ship-row__grade ls-truncate">
-                            <div className="ls-truncate" style={{ fontSize: '14px' }}>
+                          <div className="sk-ship-row__grade sk-truncate">
+                            <div
+                              className="sk-truncate"
+                              style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-secondary)' }}
+                            >
                               {ship.paper_grade}
                             </div>
-                            <div style={{ fontSize: '11px', color: 'var(--color-grey)' }}>
+                            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
                               {ship.quantity_reams} reams · {ship.carrier_unit}
                             </div>
                           </div>
                           <div>
                             <span className={badge.cls}>{badge.label}</span>
                           </div>
-                          <div style={{ display: 'grid', justifyItems: 'end', gap: '4px' }}>
-                            <div className="ls-progress-track">
+                          <div style={{ display: 'grid', justifyItems: 'end', gap: 'var(--space-1)' }}>
+                            <div className="sk-progress-track">
                               <div
-                                className={`ls-progress-fill ${ship.status === 'DELIVERED' ? 'is-done' : ''}`}
+                                className={`sk-progress-fill ${
+                                  ship.status === 'DELIVERED'
+                                    ? 'is-done'
+                                    : ship.status === 'DELAYED'
+                                      ? 'is-delayed'
+                                      : ''
+                                }`}
                                 style={{ width: `${ship.progress_pct}%` }}
                               />
                             </div>
-                            <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--color-grey)' }}>
+                            <span
+                              className="sk-tabular"
+                              style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-secondary)' }}
+                            >
                               {ship.progress_pct}%
                             </span>
                           </div>
@@ -504,48 +542,49 @@ export default function App() {
                       );
                     })}
                     {filteredShipments.length === 0 && (
-                      <div style={{ padding: '24px', color: 'var(--color-grey)', fontSize: '14px' }}>
+                      <div style={{ padding: 'var(--space-6)', fontSize: 'var(--text-sm)', color: 'var(--text-muted)' }}>
                         No shipments match your filter.
                       </div>
                     )}
                   </div>
                 </div>
 
-                <aside className="ls-board-side" aria-label="Branch health and live event feed">
+                <aside className="sk-board-side" aria-label="Branch health and live event feed">
                   <div>
-                    <span className="ls-label" style={{ display: 'block', marginBottom: '12px' }}>
-                      Branch Operational Status
+                    <span className="sk-label" style={{ display: 'block', marginBottom: 'var(--space-3)' }}>
+                      Branch operational status
                     </span>
-                    <div className="ls-branch-grid">
+                    <div className="sk-branch-grid">
                       {branches.map((branch) => {
                         const st = BRANCH_STATUS_STYLE[branch.status];
                         return (
                           <button
                             key={branch.code}
                             type="button"
-                            className="ls-branch-btn"
+                            className="sk-branch-btn"
                             onClick={() => handleToggleBranch(branch.code, st.next)}
                           >
-                            <div className="ls-truncate">
-                              <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: '14px' }}>
+                            <div className="sk-truncate">
+                              <span
+                                className="sk-tabular"
+                                style={{ fontWeight: 600, fontSize: 'var(--text-sm)' }}
+                              >
                                 {branch.code}
                               </span>{' '}
-                              <span style={{ fontSize: '11px', color: 'var(--color-grey)' }}>
+                              <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
                                 {branch.city}
                               </span>
                             </div>
                             <span
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '6px',
-                                fontSize: '11px',
-                                fontWeight: 700,
-                                textTransform: 'uppercase',
-                                color: st.color,
-                              }}
+                              className={`sk-branch-status ${
+                                branch.status === 'DEGRADED'
+                                  ? 'is-degraded'
+                                  : branch.status === 'OFFLINE'
+                                    ? 'is-offline'
+                                    : ''
+                              }`}
                             >
-                              <span className="ls-dot" style={{ background: st.color }} />
+                              <span className={`sk-dot ${st.dotCls}`} aria-hidden="true" />
                               {st.label}
                             </span>
                           </button>
@@ -555,31 +594,48 @@ export default function App() {
                   </div>
 
                   <div>
-                    <span className="ls-label" style={{ display: 'block', marginBottom: '12px' }}>
-                      Real-Time Event Stream ({events.length})
+                    <span className="sk-label" style={{ display: 'block', marginBottom: 'var(--space-3)' }}>
+                      Real-time event stream ({events.length})
                     </span>
-                    <div className="ls-feed-list" data-lenis-prevent>
+                    <div className="sk-feed-list" data-lenis-prevent>
                       {events.map((ev) => (
                         <div
                           key={ev.id}
-                          className={`ls-feed-item ${ev.new_status === 'DELAYED' ? 'is-alert' : ''}`}
+                          className={`sk-feed-item ${ev.new_status === 'DELAYED' ? 'is-alert' : ''}`}
                         >
-                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
-                            <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: '14px', color: 'var(--color-pink)' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
+                            <span
+                              className="sk-tabular"
+                              style={{
+                                fontWeight: 600,
+                                fontSize: 'var(--text-sm)',
+                                color:
+                                  ev.new_status === 'DELAYED'
+                                    ? 'var(--accent-crimson)'
+                                    : 'var(--text-primary)',
+                              }}
+                            >
                               {ev.tracking_code}
                             </span>
-                            <span style={{ fontSize: '11px', color: 'var(--color-grey)' }}>
+                            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
                               {ev.source} · {formatTimeAgo(ev.timestamp)}
                             </span>
                           </div>
-                          <div style={{ fontWeight: 700, fontSize: '14px', marginTop: '4px' }}>
-                            {ev.previous_status ? `${ev.previous_status} → ` : ''}
-                            {ev.new_status}{' '}
-                            <span style={{ color: 'var(--color-grey)', fontWeight: 400 }}>
+                          <div
+                            style={{
+                              fontWeight: 600,
+                              fontSize: 'var(--text-sm)',
+                              marginTop: 'var(--space-1)',
+                              color: 'var(--text-primary)',
+                            }}
+                          >
+                            {ev.previous_status ? `${formatShipmentStatus(ev.previous_status)} → ` : ''}
+                            {formatShipmentStatus(ev.new_status)}{' '}
+                            <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>
                               @ {ev.location_branch}
                             </span>
                           </div>
-                          <p style={{ marginTop: '4px', fontSize: '14px', color: 'var(--color-grey)' }}>
+                          <p style={{ marginTop: 'var(--space-1)', fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
                             {ev.message}
                           </p>
                         </div>
@@ -603,11 +659,15 @@ export default function App() {
         <TelemetrySection overview={overview} />
       </main>
 
-      <footer className="ls-wrap ls-footer">
-        <span>Dunder Mifflin Dispatch · Path 04 Checkpoint 2</span>
-        <a href="#top" className="ls-nav-link">
-          Back to top
-        </a>
+      <footer className="sk-footer-band">
+        <div className="sk-wrap sk-footer">
+          <span>
+            OmniChain · Path 04 Checkpoint 2 · Warm paper, gold &amp; navy dispatch system
+          </span>
+          <a href="#top" className="sk-footer-link">
+            Back to top
+          </a>
+        </div>
       </footer>
 
       {showCreateModal && (

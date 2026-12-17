@@ -39,11 +39,10 @@ export function CreateShipmentModal({ branches, onClose, onCreate }: CreateShipm
       const mm = gsap.matchMedia();
       mm.add('(prefers-reduced-motion: no-preference)', () => {
         gsap.from(modalRef.current, {
-          y: 18,
-          scale: 0.97,
+          y: 16,
           opacity: 0,
           duration: 0.4,
-          ease: 'expo.out',
+          ease: 'power3.out',
           clearProps: 'transform,opacity',
         });
       });
@@ -78,39 +77,52 @@ export function CreateShipmentModal({ branches, onClose, onCreate }: CreateShipm
   }
 
   return (
-    <div className="ls-backdrop" role="dialog" aria-modal="true" aria-labelledby="create-ship-h">
-      <div ref={modalRef} className="ls-modal">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-          <h3 id="create-ship-h" className="ls-h3">
-            Dispatch Paper Shipment
+    <div className="sk-backdrop" role="dialog" aria-modal="true" aria-labelledby="create-ship-h">
+      <div ref={modalRef} className="sk-modal" data-lenis-prevent>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            paddingBottom: 'var(--space-4)',
+            marginBottom: 'var(--space-4)',
+            borderBottom: '1px solid var(--border-soft)',
+          }}
+        >
+          <h3 id="create-ship-h" className="sk-h3">
+            Dispatch paper shipment
           </h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close dispatch dialog"
-            className="ls-btn ls-btn--ghost ls-btn--sm"
+            className="sk-btn sk-btn--ghost sk-btn--sm"
           >
-            <X size={16} />
+            <X size={16} aria-hidden="true" />
           </button>
         </div>
 
         {error && (
-          <p className="ls-pill ls-pill--solid-pink" style={{ marginBottom: '16px', width: '100%' }}>
+          <p
+            className="sk-pill sk-pill--crimson"
+            style={{ marginBottom: 'var(--space-4)', width: '100%' }}
+            role="alert"
+          >
             {error}
           </p>
         )}
 
-        <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '16px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-            <div className="ls-field">
-              <label htmlFor="origin-branch" className="ls-label">
+        <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 'var(--space-4)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}>
+            <div className="sk-field">
+              <label htmlFor="origin-branch" className="sk-label">
                 Origin branch
               </label>
               <select
                 id="origin-branch"
                 value={origin}
                 onChange={(e) => setOrigin(e.target.value)}
-                className="ls-select"
+                className="sk-select"
               >
                 {branches.map((b) => (
                   <option key={b.code} value={b.code}>
@@ -119,15 +131,15 @@ export function CreateShipmentModal({ branches, onClose, onCreate }: CreateShipm
                 ))}
               </select>
             </div>
-            <div className="ls-field">
-              <label htmlFor="dest-branch" className="ls-label">
+            <div className="sk-field">
+              <label htmlFor="dest-branch" className="sk-label">
                 Destination branch
               </label>
               <select
                 id="dest-branch"
                 value={destination}
                 onChange={(e) => setDestination(e.target.value)}
-                className="ls-select"
+                className="sk-select"
               >
                 {branches.map((b) => (
                   <option key={b.code} value={b.code}>
@@ -138,15 +150,15 @@ export function CreateShipmentModal({ branches, onClose, onCreate }: CreateShipm
             </div>
           </div>
 
-          <div className="ls-field">
-            <label htmlFor="paper-grade" className="ls-label">
+          <div className="sk-field">
+            <label htmlFor="paper-grade" className="sk-label">
               Paper grade
             </label>
             <select
               id="paper-grade"
               value={paperGrade}
               onChange={(e) => setPaperGrade(e.target.value)}
-              className="ls-select"
+              className="sk-select"
             >
               {PAPER_GRADES.map((g) => (
                 <option key={g} value={g}>
@@ -156,9 +168,15 @@ export function CreateShipmentModal({ branches, onClose, onCreate }: CreateShipm
             </select>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '12px' }}>
-            <div className="ls-field">
-              <label htmlFor="reams-qty" className="ls-label">
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+              gap: 'var(--space-3)',
+            }}
+          >
+            <div className="sk-field">
+              <label htmlFor="reams-qty" className="sk-label">
                 Reams
               </label>
               <input
@@ -168,26 +186,26 @@ export function CreateShipmentModal({ branches, onClose, onCreate }: CreateShipm
                 max={50000}
                 value={quantity}
                 onChange={(e) => setQuantity(Number(e.target.value))}
-                className="ls-input"
+                className="sk-input"
               />
             </div>
-            <div className="ls-field">
-              <label htmlFor="ship-prio" className="ls-label">
+            <div className="sk-field">
+              <label htmlFor="ship-prio" className="sk-label">
                 Priority
               </label>
               <select
                 id="ship-prio"
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as Priority)}
-                className="ls-select"
+                className="sk-select"
               >
                 <option value="STANDARD">Standard</option>
                 <option value="EXPRESS">Express</option>
                 <option value="URGENT">Urgent</option>
               </select>
             </div>
-            <div className="ls-field">
-              <label htmlFor="carrier-unit" className="ls-label">
+            <div className="sk-field">
+              <label htmlFor="carrier-unit" className="sk-label">
                 Carrier unit
               </label>
               <input
@@ -195,13 +213,13 @@ export function CreateShipmentModal({ branches, onClose, onCreate }: CreateShipm
                 type="text"
                 value={carrierUnit}
                 onChange={(e) => setCarrierUnit(e.target.value)}
-                className="ls-input"
+                className="sk-input"
               />
             </div>
           </div>
 
-          <div className="ls-field">
-            <label htmlFor="dispatch-notes" className="ls-label">
+          <div className="sk-field">
+            <label htmlFor="dispatch-notes" className="sk-label">
               Dispatch note
             </label>
             <input
@@ -210,15 +228,23 @@ export function CreateShipmentModal({ branches, onClose, onCreate }: CreateShipm
               placeholder="Priority client restock from Scranton"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="ls-input"
+              className="sk-input"
             />
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', paddingTop: '8px' }}>
-            <button type="button" onClick={onClose} className="ls-btn ls-btn--ghost">
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'flex-end',
+              gap: 'var(--space-3)',
+              paddingTop: 'var(--space-3)',
+              borderTop: '1px solid var(--border-light)',
+            }}
+          >
+            <button type="button" onClick={onClose} className="sk-btn sk-btn--ghost">
               Cancel
             </button>
-            <button type="submit" disabled={submitting} className="ls-btn ls-btn--primary">
+            <button type="submit" disabled={submitting} className="sk-btn sk-btn--primary">
               {submitting ? 'Dispatching...' : 'Dispatch shipment'}
             </button>
           </div>

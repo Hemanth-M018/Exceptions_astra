@@ -29,9 +29,9 @@ const SEVERITY_ORDER: Record<InventorySeverity, number> = {
 };
 
 const SEVERITY_PILL: Record<InventorySeverity, { label: string; cls: string }> = {
-  CRITICAL: { label: 'Critical', cls: 'ls-pill ls-pill--solid-pink' },
-  WARNING: { label: 'Warning', cls: 'ls-pill ls-pill--pink' },
-  HEALTHY: { label: 'Healthy', cls: 'ls-pill ls-pill--white' },
+  CRITICAL: { label: 'Critical', cls: 'sk-pill sk-pill--crimson' },
+  WARNING: { label: 'Warning', cls: 'sk-pill sk-pill--gold' },
+  HEALTHY: { label: 'Healthy', cls: 'sk-pill sk-pill--mint' },
 };
 
 const RUNWAY_HORIZON_DAYS = 14;
@@ -61,12 +61,12 @@ export function InventoryPredictor({
     () => {
       const mm = gsap.matchMedia();
       mm.add('(prefers-reduced-motion: no-preference)', () => {
-        gsap.from('.ls-inv-entrance', {
-          y: 22,
+        gsap.from('.sk-inv-entrance', {
+          y: 20,
           opacity: 0,
-          duration: 0.7,
+          duration: 0.55,
           stagger: 0.08,
-          ease: 'expo.out',
+          ease: 'power3.out',
           clearProps: 'transform,opacity',
           scrollTrigger: {
             trigger: sectionRef.current,
@@ -84,11 +84,11 @@ export function InventoryPredictor({
       if (!flashSkuId) return;
       const mm = gsap.matchMedia();
       mm.add('(prefers-reduced-motion: no-preference)', () => {
-        gsap.from('.ls-rec-card', {
+        gsap.from('.sk-rec-card', {
           y: 8,
-          duration: 0.45,
+          duration: 0.4,
           stagger: 0.04,
-          ease: 'expo.out',
+          ease: 'power3.out',
           clearProps: 'transform',
         });
       });
@@ -165,46 +165,50 @@ export function InventoryPredictor({
     }
   }
 
+  const firstPendingRecId = recommendations.find((r) => !dispatchedByRec[r.id])?.id;
+
   return (
     <section
       ref={sectionRef}
-      className="ls-section"
+      className="sk-section"
       id="inventory"
       aria-labelledby="inventory-h"
     >
-      <div className="ls-wrap">
-        <p className="ls-kicker ls-inv-entrance">Predictive Restocking · Path 04</p>
-        <h2 id="inventory-h" className="ls-h2 ls-inv-entrance">
-          Inventory Shortage Predictor
-        </h2>
-        <p className="ls-lead ls-inv-entrance" style={{ marginTop: '12px' }}>
-          Forecasts branch paper runway from on-hand stock, daily burn, incoming pallets, and active
-          route delays—then dispatches recommended restocks straight onto the Control Tower.
-        </p>
+      <div className="sk-wrap">
+        <div className="sk-section-head sk-inv-entrance">
+          <span className="sk-index-tag">02</span>
+          <div>
+            <p className="sk-kicker">Predictive restocking · Path 04</p>
+            <h2 id="inventory-h" className="sk-h2">
+              Inventory shortage predictor
+            </h2>
+            <p className="sk-lead" style={{ marginTop: 'var(--space-2)' }}>
+              Forecasts branch paper runway from on-hand stock, daily burn, incoming pallets, and active
+              route delays—then dispatches recommended restocks straight onto the control tower.
+            </p>
+          </div>
+        </div>
 
-        <div className="ls-board ls-inv-entrance">
-          <div className="ls-board-bar">
-            <div className="ls-board-group">
-              <span className="ls-pill ls-pill--solid-pink">
-                <AlertTriangle size={12} />
+        <div className="sk-board sk-inv-entrance">
+          <div className="sk-board-bar">
+            <div className="sk-board-group">
+              <span className="sk-pill sk-pill--crimson">
+                <AlertTriangle size={12} aria-hidden="true" />
                 {counts.critical} Critical
               </span>
-              <span className="ls-pill ls-pill--pink">{counts.warning} Warning</span>
-              <span className="ls-pill ls-pill--white">{counts.healthy} Healthy</span>
+              <span className="sk-pill sk-pill--gold">{counts.warning} Warning</span>
+              <span className="sk-pill sk-pill--mint">{counts.healthy} Healthy</span>
               <span
-                style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '14px',
-                  color: 'var(--color-grey)',
-                }}
+                className="sk-tabular"
+                style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', fontWeight: 600 }}
               >
                 {inventory.length} SKUs · {recommendations.length} restock actions
               </span>
             </div>
 
-            <div className="ls-board-group">
+            <div className="sk-board-group">
               {spikeInfo && (
-                <span className="ls-pill ls-pill--pink" role="status">
+                <span className="sk-pill sk-pill--crimson-outline" role="status">
                   {spikeInfo}
                 </span>
               )}
@@ -212,35 +216,25 @@ export function InventoryPredictor({
                 type="button"
                 onClick={handleSimulateSpike}
                 disabled={simulating}
-                className="ls-btn ls-btn--ghost ls-btn--sm"
+                className="sk-btn sk-btn--dark sk-btn--sm"
               >
-                <Flame size={14} />
-                {simulating ? 'Simulating Spike...' : 'Simulate Demand Spike'}
+                <Flame size={14} aria-hidden="true" />
+                {simulating ? 'Simulating spike...' : 'Simulate demand spike'}
               </button>
             </div>
           </div>
 
           {actionError && (
-            <div
-              style={{
-                padding: '10px 16px',
-                borderBottom: '1px solid var(--border-pink)',
-                background: 'var(--surface-pink)',
-                color: 'var(--color-pink)',
-                fontSize: '14px',
-                fontWeight: 700,
-              }}
-              role="alert"
-            >
+            <div className="sk-alert-banner" role="alert">
               {actionError}
             </div>
           )}
 
-          <div className="ls-board-grid">
-            <div className="ls-board-main">
-              <div className="ls-inv-filters">
-                <div className="ls-field">
-                  <label htmlFor="inv-search" className="ls-label">
+          <div className="sk-board-grid">
+            <div className="sk-board-main">
+              <div className="sk-inv-filters">
+                <div className="sk-field">
+                  <label htmlFor="inv-search" className="sk-label">
                     Search branch or paper SKU
                   </label>
                   <input
@@ -248,20 +242,20 @@ export function InventoryPredictor({
                     type="text"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="SCR, Scranton, Cardstock, Copy Paper..."
-                    className="ls-input"
+                    placeholder="SCR, Scranton, Cardstock, Copy paper..."
+                    className="sk-input"
                   />
                 </div>
 
-                <div className="ls-field">
-                  <label htmlFor="inv-branch-filter" className="ls-label">
+                <div className="sk-field">
+                  <label htmlFor="inv-branch-filter" className="sk-label">
                     Branch
                   </label>
                   <select
                     id="inv-branch-filter"
                     value={branchFilter}
                     onChange={(e) => setBranchFilter(e.target.value)}
-                    className="ls-select"
+                    className="sk-select"
                   >
                     <option value="ALL">All branches</option>
                     {branches.map((b) => (
@@ -272,8 +266,8 @@ export function InventoryPredictor({
                   </select>
                 </div>
 
-                <div className="ls-field">
-                  <label htmlFor="inv-severity-filter" className="ls-label">
+                <div className="sk-field">
+                  <label htmlFor="inv-severity-filter" className="sk-label">
                     Severity
                   </label>
                   <select
@@ -282,7 +276,7 @@ export function InventoryPredictor({
                     onChange={(e) =>
                       setSeverityFilter(e.target.value as 'ALL' | InventorySeverity)
                     }
-                    className="ls-select"
+                    className="sk-select"
                   >
                     <option value="ALL">All severities</option>
                     <option value="CRITICAL">Critical</option>
@@ -293,7 +287,7 @@ export function InventoryPredictor({
               </div>
 
               <div
-                className="ls-inv-list"
+                className="sk-inv-list"
                 role="list"
                 aria-label="Branch inventory shortage forecasts"
                 data-lenis-prevent
@@ -309,47 +303,47 @@ export function InventoryPredictor({
                     <div
                       key={item.id}
                       role="listitem"
-                      className={`ls-inv-row ${
+                      className={`sk-inv-row ${
                         item.severity === 'CRITICAL' ? 'is-critical' : ''
                       } ${isFlashing ? 'is-flashing' : ''}`}
                     >
-                      <div className="ls-truncate">
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div className="sk-truncate">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                           <span
-                            style={{
-                              fontFamily: 'var(--font-mono)',
-                              fontWeight: 700,
-                              fontSize: '14px',
-                            }}
+                            className="sk-tabular"
+                            style={{ fontWeight: 600, fontSize: 'var(--text-sm)', color: 'var(--text-primary)' }}
                           >
                             {item.branch_code}
                           </span>
-                          <span style={{ fontSize: '11px', color: 'var(--color-grey)' }}>
+                          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
                             {item.branch_city}
                           </span>
                         </div>
-                        <div className="ls-truncate" style={{ fontSize: '14px', marginTop: '2px' }}>
+                        <div
+                          className="sk-truncate"
+                          style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-secondary)' }}
+                        >
                           {item.paper_grade}
                         </div>
                       </div>
 
-                      <div className="ls-inv-row__supply">
-                        <div style={{ fontFamily: 'var(--font-mono)', fontSize: '14px' }}>
+                      <div className="sk-inv-row__supply">
+                        <div className="sk-tabular" style={{ fontSize: 'var(--text-sm)', color: 'var(--text-primary)' }}>
                           <strong>{item.on_hand_reams.toLocaleString()}</strong>{' '}
-                          <span style={{ color: 'var(--color-grey)', fontSize: '11px' }}>
+                          <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
                             on hand
                           </span>
                           {item.incoming_reams > 0 && (
-                            <span style={{ color: 'var(--color-pink)', fontSize: '11px' }}>
+                            <span style={{ color: 'var(--accent-blue)', fontSize: 'var(--text-xs)', fontWeight: 600 }}>
                               {' '}
                               +{item.incoming_reams.toLocaleString()} in
                             </span>
                           )}
                         </div>
-                        <div style={{ fontSize: '11px', color: 'var(--color-grey)', marginTop: '2px' }}>
+                        <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 'var(--space-1)' }}>
                           {item.daily_burn_rate}/day burn · ROP {item.reorder_point}
                           {item.delayed_incoming_reams > 0 && (
-                            <span style={{ color: 'var(--color-pink)' }}>
+                            <span style={{ color: 'var(--accent-crimson)', fontWeight: 600 }}>
                               {' '}
                               · {item.delayed_incoming_reams} delayed
                             </span>
@@ -358,12 +352,12 @@ export function InventoryPredictor({
                       </div>
 
                       <div
-                        className="ls-inv-row__runway"
-                        style={{ display: 'grid', justifyItems: 'start', gap: '4px' }}
+                        className="sk-inv-row__runway"
+                        style={{ display: 'grid', justifyItems: 'start', gap: 'var(--space-1)' }}
                       >
-                        <div className="ls-runway-track" aria-hidden="true">
+                        <div className="sk-runway-track" aria-hidden="true">
                           <div
-                            className={`ls-runway-fill ${
+                            className={`sk-runway-fill ${
                               item.severity === 'CRITICAL'
                                 ? 'is-critical'
                                 : item.severity === 'WARNING'
@@ -374,14 +368,16 @@ export function InventoryPredictor({
                           />
                         </div>
                         <span
+                          className="sk-tabular"
                           style={{
-                            fontFamily: 'var(--font-mono)',
-                            fontSize: '11px',
+                            fontSize: 'var(--text-xs)',
                             color:
-                              item.severity === 'HEALTHY'
-                                ? 'var(--color-grey)'
-                                : 'var(--color-pink)',
-                            fontWeight: 700,
+                              item.severity === 'CRITICAL'
+                                ? 'var(--accent-crimson)'
+                                : item.severity === 'WARNING'
+                                  ? 'var(--text-primary)'
+                                  : 'var(--accent-emerald)',
+                            fontWeight: 600,
                           }}
                         >
                           {item.days_to_stockout.toFixed(1)}d left
@@ -396,53 +392,54 @@ export function InventoryPredictor({
                 })}
 
                 {sortedFilteredInventory.length === 0 && (
-                  <div style={{ padding: '24px', color: 'var(--color-grey)', fontSize: '14px' }}>
+                  <div style={{ padding: 'var(--space-6)', fontSize: 'var(--text-sm)', color: 'var(--text-muted)' }}>
                     No branch inventory SKUs match your current filters.
                   </div>
                 )}
               </div>
             </div>
 
-            <aside className="ls-board-side" aria-label="Actionable restock recommendations">
+            <aside className="sk-board-side" aria-label="Actionable restock recommendations">
               <div
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  gap: '8px',
+                  gap: 'var(--space-2)',
                 }}
               >
-                <span className="ls-label">
-                  Restock Recommendations ({recommendations.length})
+                <span className="sk-label">
+                  Restock recommendations ({recommendations.length})
                 </span>
-                <span style={{ fontSize: '11px', color: 'var(--color-grey)' }}>
+                <span className="sk-note-italic" style={{ fontSize: 'var(--text-xs)' }}>
                   Ranked by urgency
                 </span>
               </div>
 
-              <div className="ls-rec-list" data-lenis-prevent>
+              <div className="sk-rec-list" data-lenis-prevent>
                 {recommendations.map((rec) => {
                   const sev = SEVERITY_PILL[rec.severity];
                   const prio = PRIORITY_BADGE[rec.priority];
                   const isDispatching = dispatchingId === rec.id;
                   const trackingCode = dispatchedByRec[rec.id];
+                  const isPrimaryAction = rec.id === firstPendingRecId;
 
                   return (
                     <article
                       key={rec.id}
-                      className={`ls-rec-card ${rec.severity === 'CRITICAL' ? 'is-critical' : ''}`}
+                      className={`sk-rec-card ${rec.severity === 'CRITICAL' ? 'is-critical' : ''}`}
                     >
-                      <div className="ls-rec-meta">
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <div className="sk-rec-meta">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                           <span className={sev.cls}>{sev.label}</span>
                           <span className={prio.cls}>{prio.label}</span>
                         </div>
                         <span
+                          className="sk-tabular"
                           style={{
-                            fontFamily: 'var(--font-mono)',
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            color: 'var(--color-pink)',
+                            fontSize: 'var(--text-xs)',
+                            fontWeight: 600,
+                            color: 'var(--accent-blue)',
                           }}
                         >
                           {rec.confidence_pct}% conf.
@@ -450,27 +447,35 @@ export function InventoryPredictor({
                       </div>
 
                       <div>
-                        <div style={{ fontWeight: 700, fontSize: '16px' }}>
+                        <div
+                          style={{
+                            fontFamily: 'var(--font-heading)',
+                            fontWeight: 600,
+                            fontSize: 'var(--text-base)',
+                            lineHeight: 1.3,
+                            color: 'var(--text-primary)',
+                          }}
+                        >
                           {rec.branch_code} · {rec.paper_grade}
                         </div>
                         <p
                           style={{
-                            fontSize: '14px',
-                            color: 'var(--color-grey)',
-                            marginTop: '4px',
+                            fontSize: 'var(--text-sm)',
+                            color: 'var(--text-secondary)',
+                            marginTop: 'var(--space-1)',
                           }}
                         >
                           {rec.reason}
                         </p>
                       </div>
 
-                      <div className="ls-rec-route">
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                      <div className="sk-rec-route">
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
                           <strong>{rec.recommended_origin}</strong>
                           <ArrowRight size={12} aria-hidden="true" />
                           <strong>{rec.branch_code}</strong>
                         </span>
-                        <span>
+                        <span className="sk-tabular">
                           <strong>{rec.recommended_reams.toLocaleString()}</strong> reams ·{' '}
                           {rec.days_to_stockout.toFixed(1)}d runway
                         </span>
@@ -481,17 +486,17 @@ export function InventoryPredictor({
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
-                          gap: '8px',
+                          gap: 'var(--space-2)',
                           flexWrap: 'wrap',
                         }}
                       >
-                        <span style={{ fontSize: '11px', color: 'var(--color-grey)' }}>
+                        <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
                           On hand: {rec.current_on_hand} · Incoming: {rec.incoming_reams}
                         </span>
 
                         {trackingCode ? (
-                          <span className="ls-pill ls-pill--pink">
-                            <CheckCircle2 size={12} />
+                          <span className="sk-pill sk-pill--mint">
+                            <CheckCircle2 size={12} aria-hidden="true" />
                             Dispatched {trackingCode}
                           </span>
                         ) : (
@@ -499,12 +504,12 @@ export function InventoryPredictor({
                             type="button"
                             onClick={() => handleDispatch(rec)}
                             disabled={isDispatching || dispatchingId !== null}
-                            className={`ls-btn ls-btn--sm ${
-                              rec.severity === 'CRITICAL' ? 'ls-btn--primary' : 'ls-btn--ghost'
+                            className={`sk-btn sk-btn--sm ${
+                              isPrimaryAction ? 'sk-btn--primary' : 'sk-btn--ghost'
                             }`}
                           >
-                            <PackagePlus size={14} />
-                            {isDispatching ? 'Dispatching...' : 'Dispatch Restock'}
+                            <PackagePlus size={14} aria-hidden="true" />
+                            {isDispatching ? 'Dispatching...' : 'Dispatch restock'}
                           </button>
                         )}
                       </div>
@@ -513,16 +518,13 @@ export function InventoryPredictor({
                 })}
 
                 {recommendations.length === 0 && (
-                  <div className="ls-rec-card">
-                    <span className="ls-pill ls-pill--white" style={{ width: 'fit-content' }}>
-                      Nominal Supply
+                  <div className="sk-rec-card">
+                    <span className="sk-pill sk-pill--mint" style={{ width: 'fit-content' }}>
+                      Nominal supply
                     </span>
-                    <p style={{ fontSize: '14px', color: 'var(--color-grey)' }}>
+                    <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
                       All branch SKUs are stocked above their reorder thresholds. Click{' '}
-                      <strong style={{ color: 'var(--color-white)' }}>
-                        Simulate Demand Spike
-                      </strong>{' '}
-                      to test live shortage detection.
+                      <strong>Simulate demand spike</strong> to test live shortage detection.
                     </p>
                   </div>
                 )}

@@ -3,7 +3,12 @@ import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { ArrowRight, X } from 'lucide-react';
 import type { Branch, ShipmentDetail, ShipmentStatus } from '../types';
-import { formatTimeAgo, PRIORITY_BADGE, STATUS_BADGE } from './statusStyles';
+import {
+  formatShipmentStatus,
+  formatTimeAgo,
+  PRIORITY_BADGE,
+  STATUS_BADGE,
+} from './statusStyles';
 
 gsap.registerPlugin(useGSAP);
 
@@ -52,10 +57,10 @@ export function ShipmentDetailDrawer({
       const mm = gsap.matchMedia();
       mm.add('(prefers-reduced-motion: no-preference)', () => {
         gsap.from(drawerRef.current, {
-          x: 40,
+          x: 36,
           opacity: 0,
-          duration: 0.45,
-          ease: 'expo.out',
+          duration: 0.4,
+          ease: 'power3.out',
           clearProps: 'transform,opacity',
         });
       });
@@ -84,22 +89,32 @@ export function ShipmentDetailDrawer({
 
   return (
     <div
-      className="ls-backdrop ls-backdrop--drawer"
+      className="sk-backdrop sk-backdrop--drawer"
       role="dialog"
       aria-modal="true"
       aria-labelledby="drawer-tracking-h"
     >
-      <div ref={drawerRef} className="ls-drawer">
-        <div className="ls-drawer-head">
+      <div ref={drawerRef} className="sk-drawer">
+        <div className="sk-drawer-head">
           <div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
-              <h3 id="drawer-tracking-h" className="ls-h3" style={{ fontFamily: 'var(--font-mono)' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-2)' }}>
+              <h3
+                id="drawer-tracking-h"
+                className="sk-h3 sk-tabular"
+                style={{ color: 'var(--bg-surface)' }}
+              >
                 {shipment.tracking_code}
               </h3>
               <span className={badge.cls}>{badge.label}</span>
               <span className={prio.cls}>{prio.label}</span>
             </div>
-            <p style={{ marginTop: '6px', fontSize: '14px', color: 'var(--color-grey)' }}>
+            <p
+              style={{
+                marginTop: 'var(--space-2)',
+                fontSize: 'var(--text-sm)',
+                color: 'var(--bg-surface-warm)',
+              }}
+            >
               {shipment.paper_grade} · {shipment.quantity_reams} reams ({shipment.weight_kg} kg)
             </p>
           </div>
@@ -107,42 +122,51 @@ export function ShipmentDetailDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close shipment detail"
-            className="ls-btn ls-btn--ghost ls-btn--sm"
+            className="sk-btn sk-btn--ghost-dark sk-btn--sm"
           >
-            <X size={16} />
+            <X size={16} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="ls-drawer-body" data-lenis-prevent>
-          <div
-            style={{
-              border: '1px solid var(--border-subtle)',
-              borderRadius: 'var(--radius-lg)',
-              padding: '16px',
-              background: 'var(--surface-1)',
-            }}
-          >
+        <div className="sk-drawer-body" data-lenis-prevent>
+          <div className="sk-drawer-panel">
             <div
               style={{
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                marginBottom: '12px',
+                marginBottom: 'var(--space-3)',
               }}
             >
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
+              <div
+                className="sk-tabular"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 'var(--space-2)',
+                  fontWeight: 600,
+                }}
+              >
                 <span>{shipment.origin_branch}</span>
-                <ArrowRight size={14} color="#FF98A2" />
-                <span style={{ color: 'var(--color-pink)' }}>@{shipment.current_branch}</span>
-                <ArrowRight size={14} color="#FF98A2" />
+                <ArrowRight size={14} color="var(--accent-blue)" aria-hidden="true" />
+                <span style={{ color: 'var(--accent-blue)' }}>@{shipment.current_branch}</span>
+                <ArrowRight size={14} color="var(--accent-blue)" aria-hidden="true" />
                 <span>{shipment.destination_branch}</span>
               </div>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '14px' }}>{shipment.progress_pct}%</span>
+              <span className="sk-tabular" style={{ fontSize: 'var(--text-sm)', fontWeight: 600 }}>
+                {shipment.progress_pct}%
+              </span>
             </div>
 
-            <div className="ls-progress-track" style={{ width: '100%' }}>
+            <div className="sk-progress-track" style={{ width: '100%' }}>
               <div
-                className={`ls-progress-fill ${shipment.status === 'DELIVERED' ? 'is-done' : ''}`}
+                className={`sk-progress-fill ${
+                  shipment.status === 'DELIVERED'
+                    ? 'is-done'
+                    : shipment.status === 'DELAYED'
+                      ? 'is-delayed'
+                      : ''
+                }`}
                 style={{ width: `${shipment.progress_pct}%` }}
               />
             </div>
@@ -151,35 +175,37 @@ export function ShipmentDetailDrawer({
               style={{
                 display: 'flex',
                 justifyContent: 'space-between',
-                marginTop: '12px',
-                fontSize: '14px',
-                color: 'var(--color-grey)',
+                marginTop: 'var(--space-3)',
+                fontSize: 'var(--text-sm)',
+                color: 'var(--text-secondary)',
               }}
             >
               <span>Unit: {shipment.carrier_unit}</span>
-              <span>
+              <span
+                style={{
+                  fontWeight: shipment.delay_minutes > 0 ? 600 : 400,
+                  color: shipment.delay_minutes > 0 ? 'var(--accent-crimson)' : 'var(--accent-emerald)',
+                }}
+              >
                 {shipment.delay_minutes > 0 ? `+${shipment.delay_minutes}m delay` : 'On schedule'}
               </span>
             </div>
           </div>
 
-          <form
-            onSubmit={handleSubmit}
-            style={{
-              border: '1px solid var(--border-pink)',
-              borderRadius: 'var(--radius-lg)',
-              padding: '16px',
-              display: 'grid',
-              gap: '12px',
-            }}
-          >
-            <span className="ls-label">Push real-time status update</span>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '8px' }}>
+          <form onSubmit={handleSubmit} className="sk-drawer-form">
+            <span className="sk-label">Push real-time status update</span>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                gap: 'var(--space-2)',
+              }}
+            >
               <select
                 aria-label="Shipment status"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as ShipmentStatus)}
-                className="ls-select"
+                className="sk-select"
               >
                 {ALL_STATUSES.map((s) => (
                   <option key={s} value={s}>
@@ -191,7 +217,7 @@ export function ShipmentDetailDrawer({
                 aria-label="Current branch"
                 value={locationBranch}
                 onChange={(e) => setLocationBranch(e.target.value)}
-                className="ls-select"
+                className="sk-select"
               >
                 {branches.map((b) => (
                   <option key={b.code} value={b.code}>
@@ -205,44 +231,44 @@ export function ShipmentDetailDrawer({
                 min={0}
                 value={delayMinutes}
                 onChange={(e) => setDelayMinutes(Number(e.target.value))}
-                className="ls-input"
+                className="sk-input"
               />
             </div>
-            <div style={{ display: 'flex', gap: '8px' }}>
+            <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
               <input
                 aria-label="Update message"
                 type="text"
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Event note..."
-                className="ls-input"
+                className="sk-input"
                 style={{ flex: 1 }}
               />
-              <button type="submit" disabled={saving} className="ls-btn ls-btn--primary">
+              <button type="submit" disabled={saving} className="sk-btn sk-btn--primary">
                 {saving ? 'Sending...' : 'Broadcast update'}
               </button>
             </div>
           </form>
 
           <div>
-            <span className="ls-label" style={{ display: 'block', marginBottom: '12px' }}>
+            <span className="sk-label" style={{ display: 'block', marginBottom: 'var(--space-3)' }}>
               Audit timeline ({events.length})
             </span>
-            <div style={{ display: 'grid', gap: '8px' }}>
+            <div style={{ display: 'grid', gap: 'var(--space-2)' }}>
               {events.map((ev) => (
                 <div
                   key={ev.id}
-                  className={`ls-feed-item ${ev.new_status === 'DELAYED' ? 'is-alert' : ''}`}
+                  className={`sk-feed-item ${ev.new_status === 'DELAYED' ? 'is-alert' : ''}`}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
-                    <strong style={{ fontFamily: 'var(--font-mono)', fontSize: '14px' }}>
-                      {ev.new_status} @ {ev.location_branch}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
+                    <strong className="sk-tabular" style={{ fontSize: 'var(--text-sm)' }}>
+                      {formatShipmentStatus(ev.new_status)} @ {ev.location_branch}
                     </strong>
-                    <span style={{ fontSize: '11px', color: 'var(--color-grey)' }}>
+                    <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
                       {ev.source} · {formatTimeAgo(ev.timestamp)}
                     </span>
                   </div>
-                  <p style={{ marginTop: '4px', fontSize: '14px', color: 'var(--color-grey)' }}>
+                  <p style={{ marginTop: 'var(--space-1)', fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
                     {ev.message}
                   </p>
                 </div>

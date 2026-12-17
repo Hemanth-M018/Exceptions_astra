@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { Branch, BranchStatus, Shipment } from '../types';
-import { BRANCH_STATUS_STYLE } from './statusStyles';
+import { BRANCH_STATUS_STYLE, formatShipmentStatus } from './statusStyles';
 
 interface NetworkMapProps {
   branches: Branch[];
@@ -11,7 +11,7 @@ interface NetworkMapProps {
   onSelectShipment: (shipment: Shipment) => void;
 }
 
-type MapStyle = 'voyager' | 'osm' | 'dark' | 'satellite';
+type MapStyle = 'street' | 'osm' | 'dark' | 'satellite';
 
 interface CachedRoute {
   coords: [number, number][];
@@ -20,11 +20,14 @@ interface CachedRoute {
   source: 'OSRM' | 'ARC';
 }
 
-const TILE_LAYERS: Record<MapStyle, { url: string; attr: string; label: string }> = {
-  voyager: {
-    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    attr: '&copy; OpenStreetMap &copy; CARTO',
-    label: 'Street (Voyager)',
+const TILE_LAYERS: Record<
+  MapStyle,
+  { url: string; overlayUrl?: string; attr: string; label: string }
+> = {
+  street: {
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+    attr: '&copy; Esri',
+    label: 'Street',
   },
   osm: {
     url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -32,9 +35,11 @@ const TILE_LAYERS: Record<MapStyle, { url: string; attr: string; label: string }
     label: 'OpenStreetMap',
   },
   dark: {
-    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-    attr: '&copy; OpenStreetMap &copy; CARTO',
-    label: 'Dark Map',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+    overlayUrl:
+      'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+    attr: '&copy; Esri',
+    label: 'Dark canvas',
   },
   satellite: {
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
@@ -65,6 +70,10 @@ const BACKBONE_LINKS: [string, string][] = [
 
 const DEFAULT_CENTER: [number, number] = [41.85, -73.75];
 const DEFAULT_ZOOM = 7;
+
+function readPaletteVar(varName: string): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+}
 
 function buildArcLatLngs(
   a: [number, number],
@@ -103,9 +112,10 @@ export function NetworkMap({
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const tileRef = useRef<L.TileLayer | null>(null);
+  const overlayTileRef = useRef<L.TileLayer | null>(null);
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
 
-  const [mapStyle, setMapStyle] = useState<MapStyle>('voyager');
+  const [mapStyle, setMapStyle] = useState<MapStyle>('street');
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [routes, setRoutes] = useState<Record<string, CachedRoute>>({});
   const fetchedKeysRef = useRef<Set<string>>(new Set());
@@ -195,6 +205,7 @@ export function NetworkMap({
       map.remove();
       mapRef.current = null;
       tileRef.current = null;
+      overlayTileRef.current = null;
       layerGroupRef.current = null;
     };
   }, []);
@@ -206,12 +217,23 @@ export function NetworkMap({
 
     if (tileRef.current) {
       map.removeLayer(tileRef.current);
+      tileRef.current = null;
+    }
+    if (overlayTileRef.current) {
+      map.removeLayer(overlayTileRef.current);
+      overlayTileRef.current = null;
     }
     const cfg = TILE_LAYERS[mapStyle];
     tileRef.current = L.tileLayer(cfg.url, {
       attribution: cfg.attr,
       maxZoom: 18,
     }).addTo(map);
+    if (cfg.overlayUrl) {
+      overlayTileRef.current = L.tileLayer(cfg.overlayUrl, {
+        maxZoom: 18,
+        zIndex: 2,
+      }).addTo(map);
+    }
   }, [mapStyle]);
 
   // Render branch nodes, backbone corridors, and moving highway package routes
@@ -219,6 +241,13 @@ export function NetworkMap({
     const group = layerGroupRef.current;
     if (!group) return;
     group.clearLayers();
+
+    const mapNavy = readPaletteVar('--text-primary');
+    const mapBlue = readPaletteVar('--accent-blue');
+    const mapCrimson = readPaletteVar('--accent-crimson');
+    const mapGold = readPaletteVar('--accent-gold');
+    const mapPaper = readPaletteVar('--bg-canvas');
+    const isDarkTiles = mapStyle === 'dark' || mapStyle === 'satellite';
 
     // 1. Static corridor backbone
     for (const [a, b] of BACKBONE_LINKS) {
@@ -231,9 +260,9 @@ export function NetworkMap({
           [bb.lat, bb.lng],
         ],
         {
-          color: mapStyle === 'dark' || mapStyle === 'satellite' ? '#B0B0B0' : '#475569',
+          color: isDarkTiles ? mapPaper : mapNavy,
           weight: 1.4,
-          opacity: 0.3,
+          opacity: isDarkTiles ? 0.55 : 0.28,
           dashArray: '4 6',
         },
       ).addTo(group);
@@ -261,25 +290,26 @@ export function NetworkMap({
 
       const isDelayed = ship.status === 'DELAYED';
       const isHovered = hoveredId === ship.id;
-      const routeColor =
-        isDelayed || isHovered
-          ? '#FF98A2'
-          : mapStyle === 'dark' || mapStyle === 'satellite'
-            ? '#EFEFEF'
-            : '#0f172a';
+      const routeColor = isDelayed
+        ? mapCrimson
+        : isHovered
+          ? mapGold
+          : isDarkTiles
+            ? mapGold
+            : mapBlue;
 
       const completedLine = L.polyline(pathCoords.slice(0, tIdx + 1), {
         color: routeColor,
-        weight: isHovered ? 4.5 : 3.2,
+        weight: isHovered ? 4 : 3,
         opacity: 0.95,
       }).addTo(group);
 
       const remainingLine = L.polyline(pathCoords.slice(tIdx), {
         color: routeColor,
-        weight: isHovered ? 3.5 : 2.4,
+        weight: isHovered ? 3 : 2,
         opacity: 0.85,
         dashArray: '8 6',
-        className: 'ls-map-dash',
+        className: 'sk-map-dash',
       }).addTo(group);
 
       const bindSelect = (layer: L.Layer) => {
@@ -294,10 +324,10 @@ export function NetworkMap({
         className: '',
         iconSize: [0, 0],
         iconAnchor: [0, 0],
-        html: `<div class="ls-pkg-pin ${isDelayed ? 'is-delayed' : ''}" style="transform: translate(-50%, -50%)">
+        html: `<button type="button" class="sk-pkg-pin ${isDelayed ? 'is-delayed' : ''}" style="transform: translate(-50%, -50%)">
           <span>${ship.origin_branch}→${ship.destination_branch}</span>
           <span>${ship.progress_pct}%</span>
-        </div>`,
+        </button>`,
       });
 
       const pkgMarker = L.marker(pkgLatLng, {
@@ -309,7 +339,7 @@ export function NetworkMap({
         ? ` · ${cached.distanceKm} km (~${cached.durationMin}m drive via OSRM)`
         : '';
       pkgMarker.bindTooltip(
-        `${ship.tracking_code} · ${ship.paper_grade} (${ship.quantity_reams} reams) — ${ship.status}${roadInfo}`,
+        `${ship.tracking_code} · ${ship.paper_grade} (${ship.quantity_reams} reams) — ${formatShipmentStatus(ship.status)}${roadInfo}`,
         { direction: 'top', offset: [0, -10] },
       );
       bindSelect(pkgMarker);
@@ -325,8 +355,8 @@ export function NetworkMap({
         className: '',
         iconSize: [0, 0],
         iconAnchor: [0, 0],
-        html: `<button type="button" class="ls-branch-pin ${statusCls}" style="transform: translate(-50%, -50%)">
-          <span style="width:7px;height:7px;border-radius:99px;background:${st.color};display:inline-block"></span>
+        html: `<button type="button" class="sk-branch-pin ${statusCls}" style="transform: translate(-50%, -50%)">
+          <span style="width:8px;height:8px;border-radius:var(--radius-full);background:${st.colorVar};border:1px solid var(--text-primary);display:inline-block"></span>
           <span>${code}</span>
         </button>`,
       });
@@ -345,54 +375,63 @@ export function NetworkMap({
   }
 
   return (
-    <div
-      style={{
-        border: '1px solid var(--border-subtle)',
-        borderRadius: 'var(--radius-lg)',
-        background: 'var(--color-black)',
-        padding: '16px',
-        display: 'grid',
-        gap: '12px',
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '8px',
-        }}
-      >
+    <div className="sk-map-shell">
+      <div className="sk-map-head">
         <div>
-          <h3 className="ls-h3">Live Northeast Highway Map</h3>
-          <p style={{ fontSize: '14px', color: 'var(--color-grey)' }}>
-            Powered by free OSM/CARTO tiles and OSRM road routing. Click pins to cycle branch health or packages to inspect.
+          <h3 className="sk-h3">Live Northeast highway map</h3>
+          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
+            Powered by free Esri/OpenStreetMap tiles and OSRM road routing. Click pins to cycle branch health or packages to inspect.
           </p>
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
           {(Object.keys(TILE_LAYERS) as MapStyle[]).map((style) => (
             <button
               key={style}
               type="button"
               onClick={() => setMapStyle(style)}
-              className={`ls-btn ls-btn--sm ${
-                mapStyle === style ? 'ls-btn--primary' : 'ls-btn--ghost'
+              aria-pressed={mapStyle === style}
+              className={`sk-btn sk-btn--sm ${
+                mapStyle === style ? 'sk-btn--dark' : 'sk-btn--ghost'
               }`}
             >
               {TILE_LAYERS[style].label}
             </button>
           ))}
-          <button type="button" onClick={handleResetView} className="ls-btn ls-btn--ghost ls-btn--sm">
+          <button type="button" onClick={handleResetView} className="sk-btn sk-btn--ghost sk-btn--sm">
             Reset view
           </button>
         </div>
       </div>
 
       {/* Real Leaflet interactive map */}
-      <div className="ls-leaflet-wrap" data-lenis-prevent>
+      <div className="sk-leaflet-wrap" data-lenis-prevent>
         <div ref={mapContainerRef} style={{ width: '100%', height: '100%' }} />
+      </div>
+
+      <div className="sk-map-legend">
+        <div className="sk-map-legend-items">
+          <span>
+            <span className="sk-legend-swatch" style={{ backgroundColor: 'var(--accent-blue)' }} />
+            Active route
+          </span>
+          <span>
+            <span className="sk-legend-swatch" style={{ backgroundColor: 'var(--accent-crimson)' }} />
+            Delayed alert
+          </span>
+          <span>
+            <span className="sk-legend-swatch" style={{ backgroundColor: 'var(--accent-gold)' }} />
+            Highlighted
+          </span>
+          <span>
+            <span
+              className="sk-legend-swatch"
+              style={{ backgroundColor: 'var(--text-primary)' }}
+            />
+            Corridor link
+          </span>
+        </div>
+        <span className="sk-label">OSRM road geometry · Live routing</span>
       </div>
 
       {/* Active Route Chips ("From -> To" + OSRM distance) */}
@@ -400,11 +439,11 @@ export function NetworkMap({
         style={{
           display: 'flex',
           flexWrap: 'wrap',
-          gap: '8px',
+          gap: 'var(--space-2)',
           alignItems: 'center',
         }}
       >
-        <span className="ls-label" style={{ marginRight: '4px' }}>
+        <span className="sk-label" style={{ marginRight: 'var(--space-1)' }}>
           Moving packages:
         </span>
         {activeShipments.length > 0 ? (
@@ -419,12 +458,15 @@ export function NetworkMap({
                 onClick={() => onSelectShipment(ship)}
                 onMouseEnter={() => setHoveredId(ship.id)}
                 onMouseLeave={() => setHoveredId((prev) => (prev === ship.id ? null : prev))}
-                className={`ls-pill ${
-                  isDelayed ? 'ls-pill--solid-pink' : isHovered ? 'ls-pill--pink' : 'ls-pill--white'
+                className={`sk-pill sk-pill-btn ${
+                  isDelayed
+                    ? 'sk-pill--crimson'
+                    : isHovered
+                      ? 'sk-pill--gold'
+                      : 'sk-pill--dark'
                 }`}
-                style={{ cursor: 'pointer' }}
               >
-                <span style={{ fontFamily: 'var(--font-mono)' }}>
+                <span className="sk-tabular">
                   {ship.tracking_code.replace('DM-2026-', '#')}: {ship.origin_branch}→
                   {ship.current_branch !== ship.origin_branch &&
                   ship.current_branch !== ship.destination_branch
@@ -437,7 +479,7 @@ export function NetworkMap({
             );
           })
         ) : (
-          <span style={{ fontSize: '13px', color: 'var(--color-grey)' }}>
+          <span style={{ fontSize: 'var(--text-sm)', color: 'var(--text-muted)' }}>
             Waiting for live shipments from backend API (port 8000)...
           </span>
         )}
