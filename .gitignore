@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.venv/
+.venv/
+*.db
+*.sqlite3
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+build/
+.vite/
+*.tsbuildinfo
+
+# Verification & Temp
+.taste-skill/
+
+# Env & IDE
+.env
+.env.local
+.vscode/
+.idea/
+*.log
