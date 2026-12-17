@@ -2,11 +2,16 @@ import type {
   Branch,
   BranchStatus,
   CreateShipmentPayload,
+  InventoryForecast,
   OverviewMetrics,
+  RestockPayload,
+  RestockRecommendation,
   Shipment,
   ShipmentDetail,
   ShipmentEvent,
   ShipmentStatus,
+  SimulateDemandPayload,
+  SimulateDemandResponse,
   SimulatorStatus,
 } from './types';
 
@@ -57,5 +62,18 @@ export const api = {
   tickSimulator: () =>
     request<{ updated: boolean; simulator: SimulatorStatus }>('/api/simulator/tick', {
       method: 'POST',
+    }),
+  getInventory: () => request<InventoryForecast[]>('/api/inventory'),
+  getInventoryRecommendations: () =>
+    request<RestockRecommendation[]>('/api/inventory/recommendations'),
+  restockInventory: (payload: RestockPayload) =>
+    request<ShipmentDetail>('/api/inventory/restock', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  simulateDemand: (payload?: SimulateDemandPayload) =>
+    request<SimulateDemandResponse>('/api/inventory/simulate-demand', {
+      method: 'POST',
+      body: JSON.stringify(payload ?? {}),
     }),
 };

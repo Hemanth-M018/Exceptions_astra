@@ -14,6 +14,7 @@ import {
 import { api } from './api';
 import { CreateShipmentModal } from './components/CreateShipmentModal';
 import { HeroTriptych } from './components/HeroTriptych';
+import { InventoryPredictor } from './components/InventoryPredictor';
 import { NetworkMap } from './components/NetworkMap';
 import { ShipmentDetailDrawer } from './components/ShipmentDetailDrawer';
 import {
@@ -26,7 +27,9 @@ import type {
   Branch,
   BranchStatus,
   CreateShipmentPayload,
+  InventoryForecast,
   OverviewMetrics,
+  RestockRecommendation,
   Shipment,
   ShipmentDetail,
   ShipmentEvent,
@@ -46,6 +49,8 @@ export default function App() {
   const [branches, setBranches] = useState<Branch[]>([]);
   const [shipments, setShipments] = useState<Shipment[]>([]);
   const [events, setEvents] = useState<ShipmentEvent[]>([]);
+  const [inventory, setInventory] = useState<InventoryForecast[]>([]);
+  const [recommendations, setRecommendations] = useState<RestockRecommendation[]>([]);
   const [simulator, setSimulator] = useState<SimulatorStatus>({
     running: false,
     interval_sec: 3.5,
@@ -87,18 +92,22 @@ export default function App() {
 
   const loadInitial = useCallback(async () => {
     try {
-      const [ov, br, sh, ev, sim] = await Promise.all([
+      const [ov, br, sh, ev, sim, inv, recs] = await Promise.all([
         api.getOverview(),
         api.getBranches(),
         api.getShipments(),
         api.getEvents(30),
         api.getSimulatorStatus(),
+        api.getInventory(),
+        api.getInventoryRecommendations(),
       ]);
       setOverview(ov);
       setBranches(br);
       setShipments(sh);
       setEvents(ev);
       setSimulator(sim);
+      setInventory(inv);
+      setRecommendations(recs);
       return true;
     } catch (err) {
       console.error('Failed to load initial state:', err);
@@ -152,6 +161,8 @@ export default function App() {
             setShipments(d.shipments);
             setEvents(d.events);
             setSimulator(d.simulator);
+            if (Array.isArray(d.inventory)) setInventory(d.inventory);
+            if (Array.isArray(d.recommendations)) setRecommendations(d.recommendations);
           } else if (parsed.type === 'shipment.created' || parsed.type === 'shipment.updated') {
             const updated: Shipment = parsed.data.shipment;
             const newEvent: ShipmentEvent = parsed.data.event;
@@ -180,6 +191,13 @@ export default function App() {
             const br: Branch = parsed.data.branch;
             setOverview(parsed.data.overview);
             setBranches((prev) => prev.map((b) => (b.code === br.code ? br : b)));
+          } else if (parsed.type === 'inventory.updated') {
+            if (Array.isArray(parsed.data?.inventory)) {
+              setInventory(parsed.data.inventory);
+            }
+            if (Array.isArray(parsed.data?.recommendations)) {
+              setRecommendations(parsed.data.recommendations);
+            }
           } else if (parsed.type === 'simulator.status') {
             setSimulator(parsed.data);
           }
@@ -262,6 +280,47 @@ export default function App() {
     setSimulator(res.simulator);
   }
 
+  async function handleDispatchRestock(rec: RestockRecommendation): Promise<ShipmentDetail> {
+    const detail = await api.restockInventory({
+      branch_code: rec.branch_code,
+      paper_grade: rec.paper_grade,
+      origin_branch: rec.recommended_origin,
+      quantity_reams: rec.recommended_reams,
+      priority: rec.priority,
+    });
+    setShipments((prev) => [
+      detail.shipment,
+      ...prev.filter((s) => s.id !== detail.shipment.id),
+    ]);
+    setFlashTracking(detail.shipment.tracking_code);
+    window.setTimeout(() => setFlashTracking(null), 1800);
+    setSelectedDetail(detail);
+    const [inv, recs] = await Promise.all([
+      api.getInventory(),
+      api.getInventoryRecommendations(),
+    ]);
+    setInventory(inv);
+    setRecommendations(recs);
+    return detail;
+  }
+
+  async function handleSimulateDemand(
+    branchCode?: string,
+    paperGrade?: string,
+  ): Promise<InventoryForecast> {
+    const res = await api.simulateDemand({
+      branch_code: branchCode,
+      paper_grade: paperGrade,
+    });
+    setInventory((prev) => {
+      const exists = prev.some((item) => item.id === res.updated.id);
+      if (!exists) return [res.updated, ...prev];
+      return prev.map((item) => (item.id === res.updated.id ? res.updated : item));
+    });
+    setRecommendations(res.recommendations);
+    return res.updated;
+  }
+
   return (
     <ReactLenis
       root
@@ -280,6 +339,9 @@ export default function App() {
           <nav className="ls-nav-links" aria-label="Main navigation">
             <a className="ls-nav-link" href="#tracker">
               Control Tower
+            </a>
+            <a className="ls-nav-link" href="#inventory">
+              Inventory
             </a>
             <a className="ls-nav-link" href="#telemetry">
               Architecture
@@ -530,11 +592,19 @@ export default function App() {
           </div>
         </section>
 
+        <InventoryPredictor
+          inventory={inventory}
+          recommendations={recommendations}
+          branches={branches}
+          onDispatchRestock={handleDispatchRestock}
+          onSimulateDemand={handleSimulateDemand}
+        />
+
         <TelemetrySection overview={overview} />
       </main>
 
       <footer className="ls-wrap ls-footer">
-        <span>Dunder Mifflin Dispatch · Path 04 Checkpoint 1</span>
+        <span>Dunder Mifflin Dispatch · Path 04 Checkpoint 2</span>
         <a href="#top" className="ls-nav-link">
           Back to top
         </a>

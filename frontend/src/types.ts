@@ -88,3 +88,56 @@ export interface CreateShipmentPayload {
   carrier_unit: string;
   notes: string;
 }
+
+export type InventorySeverity = 'CRITICAL' | 'WARNING' | 'HEALTHY';
+
+export interface InventoryForecast {
+  id: string;
+  branch_code: string;
+  branch_city: string;
+  paper_grade: string;
+  on_hand_reams: number;
+  incoming_reams: number;
+  delayed_incoming_reams: number;
+  daily_burn_rate: number;
+  safety_stock: number;
+  reorder_point: number;
+  days_to_stockout: number;
+  projected_stockout_iso: string;
+  severity: InventorySeverity;
+  updated_at: string;
+}
+
+export interface RestockRecommendation {
+  id: string;
+  branch_code: string;
+  paper_grade: string;
+  severity: 'CRITICAL' | 'WARNING';
+  current_on_hand: number;
+  incoming_reams: number;
+  days_to_stockout: number;
+  recommended_origin: string;
+  recommended_reams: number;
+  priority: Priority;
+  reason: string;
+  confidence_pct: number;
+}
+
+export interface RestockPayload {
+  branch_code: string;
+  paper_grade: string;
+  origin_branch?: string;
+  quantity_reams?: number;
+  priority?: Priority;
+}
+
+export interface SimulateDemandPayload {
+  branch_code?: string;
+  paper_grade?: string;
+  reams_consumed?: number;
+}
+
+export interface SimulateDemandResponse {
+  updated: InventoryForecast;
+  recommendations: RestockRecommendation[];
+}

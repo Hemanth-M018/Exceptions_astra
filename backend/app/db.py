@@ -12,6 +12,7 @@ from .models import (
     Branch,
     BranchStatus,
     CreateShipmentRequest,
+    InventoryRecord,
     OverviewMetrics,
     Priority,
     Shipment,
@@ -38,6 +39,28 @@ SEED_BRANCHES: list[tuple[str, str, str, str, str, str, float, float]] = [
     ("UTC", "Utica Branch", "Utica", "NY", "BRANCH", "ONLINE", 43.1009, -75.2327),
     ("ALB", "Albany Logistics Hub", "Albany", "NY", "HUB", "ONLINE", 42.6526, -73.7562),
 ]
+
+PAPER_GRADES: tuple[str, ...] = (
+    "20lb Copy Paper (Letter)",
+    "Cardstock 110lb (Ivory)",
+    "Glossy Brochure Stock",
+    "Recycled Bond 24lb",
+    "Laser Printer Paper 28lb",
+    "Archival Legal Pads",
+)
+
+# Specific (branch_code, paper_grade) overrides: (on_hand, daily_burn, safety_stock, reorder_point)
+SEED_INVENTORY_OVERRIDES: dict[tuple[str, str], tuple[int, float, int, int]] = {
+    ("STM", "20lb Copy Paper (Letter)"): (80, 58.0, 140, 240),      # CRITICAL (~1.4d, no incoming)
+    ("NSH", "Glossy Brochure Stock"): (45, 50.0, 130, 230),         # CRITICAL (~2.4d, 300 DELAYED)
+    ("UTC", "Laser Printer Paper 28lb"): (144, 40.0, 120, 220),     # WARNING (~3.6d, no incoming)
+    ("NYC", "Archival Legal Pads"): (190, 45.0, 130, 240),          # WARNING (~4.2d, no incoming)
+    ("NYC", "20lb Copy Paper (Letter)"): (520, 65.0, 200, 360),     # HEALTHY (420 IN_TRANSIT)
+    ("STM", "Cardstock 110lb (Ivory)"): (360, 36.0, 120, 220),      # HEALTHY (180 PACKED)
+    ("UTC", "Recycled Bond 24lb"): (320, 35.0, 120, 210),           # HEALTHY (250 OUT_FOR_DELIVERY)
+    ("SCR", "Archival Legal Pads"): (680, 35.0, 180, 320),          # HEALTHY (150 ORDERED)
+    ("NSH", "Laser Printer Paper 28lb"): (260, 42.0, 130, 230),     # HEALTHY (500 AT_HUB)
+}
 
 
 def utc_now_iso(offset_minutes: int = 0) -> str:
@@ -117,9 +140,23 @@ class ShipmentRepository:
                     FOREIGN KEY (shipment_id) REFERENCES shipments(id) ON DELETE CASCADE
                 );
 
+                CREATE TABLE IF NOT EXISTS branch_inventory (
+                    id TEXT PRIMARY KEY,
+                    branch_code TEXT NOT NULL,
+                    paper_grade TEXT NOT NULL,
+                    on_hand_reams INTEGER NOT NULL,
+                    daily_burn_rate REAL NOT NULL,
+                    safety_stock INTEGER NOT NULL,
+                    reorder_point INTEGER NOT NULL,
+                    updated_at TEXT NOT NULL,
+                    UNIQUE(branch_code, paper_grade),
+                    FOREIGN KEY (branch_code) REFERENCES branches(code) ON DELETE CASCADE
+                );
+
                 CREATE INDEX IF NOT EXISTS idx_shipments_status ON shipments(status);
                 CREATE INDEX IF NOT EXISTS idx_shipments_tracking ON shipments(tracking_code);
                 CREATE INDEX IF NOT EXISTS idx_events_shipment ON shipment_events(shipment_id, timestamp DESC);
+                CREATE INDEX IF NOT EXISTS idx_inventory_branch_grade ON branch_inventory(branch_code, paper_grade);
                 """
             )
 
@@ -177,6 +214,37 @@ class ShipmentRepository:
                             status.value, curr, note, "SEED", json.dumps({"seeded": True}), now,
                         ),
                     )
+
+            inv_count = conn.execute("SELECT COUNT(*) FROM branch_inventory").fetchone()[0]
+            if inv_count == 0:
+                now_inv = utc_now_iso()
+                inventory_rows: list[tuple[str, str, str, int, float, int, int, str]] = []
+                for b_idx, branch_tuple in enumerate(SEED_BRANCHES):
+                    code = branch_tuple[0]
+                    role = branch_tuple[4]
+                    is_hub = role in ("WAREHOUSE", "HUB")
+                    for g_idx, grade in enumerate(PAPER_GRADES):
+                        override = SEED_INVENTORY_OVERRIDES.get((code, grade))
+                        if override:
+                            on_hand, burn, safety, reorder = override
+                        else:
+                            base_on_hand = 1250 if is_hub else 560
+                            on_hand = base_on_hand + ((b_idx * 110 + g_idx * 75) % 450)
+                            burn = float(32 + ((b_idx * 5 + g_idx * 7) % 24))
+                            safety = 220 if is_hub else 130
+                            reorder = 380 if is_hub else 240
+                        inventory_rows.append(
+                            (str(uuid.uuid4()), code, grade, on_hand, burn, safety, reorder, now_inv)
+                        )
+                conn.executemany(
+                    """
+                    INSERT INTO branch_inventory (
+                        id, branch_code, paper_grade, on_hand_reams, daily_burn_rate,
+                        safety_stock, reorder_point, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    inventory_rows,
+                )
 
     @staticmethod
     def _row_to_branch(row: sqlite3.Row) -> Branch:
@@ -459,3 +527,79 @@ class ShipmentRepository:
                 online_branches=b_row["online_branches"] or 0,
                 total_branches=b_row["total_branches"] or 0,
             )
+
+    @staticmethod
+    def _row_to_inventory(row: sqlite3.Row) -> InventoryRecord:
+        return InventoryRecord(
+            id=row["id"],
+            branch_code=row["branch_code"],
+            paper_grade=row["paper_grade"],
+            on_hand_reams=row["on_hand_reams"],
+            daily_burn_rate=row["daily_burn_rate"],
+            safety_stock=row["safety_stock"],
+            reorder_point=row["reorder_point"],
+            updated_at=row["updated_at"],
+        )
+
+    def list_inventory(self) -> list[InventoryRecord]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM branch_inventory ORDER BY branch_code, paper_grade"
+            ).fetchall()
+            return [self._row_to_inventory(r) for r in rows]
+
+    def get_inventory_item(self, branch_code: str, paper_grade: str) -> InventoryRecord | None:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM branch_inventory WHERE branch_code = ? AND paper_grade = ?",
+                (branch_code.upper(), paper_grade),
+            ).fetchone()
+            return self._row_to_inventory(row) if row else None
+
+    def adjust_inventory(
+        self,
+        branch_code: str,
+        paper_grade: str,
+        delta_reams: int,
+        burn_rate_multiplier: float | None = None,
+    ) -> InventoryRecord:
+        """Adjust on_hand_reams (and optionally burn rate) for a branch/grade, upserting if missing."""
+        code = branch_code.upper()
+        now = utc_now_iso()
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM branch_inventory WHERE branch_code = ? AND paper_grade = ?",
+                (code, paper_grade),
+            ).fetchone()
+            if not row:
+                new_id = str(uuid.uuid4())
+                initial_on_hand = max(0, delta_reams)
+                burn = 35.0 * (burn_rate_multiplier if burn_rate_multiplier and burn_rate_multiplier > 0 else 1.0)
+                conn.execute(
+                    """
+                    INSERT INTO branch_inventory (
+                        id, branch_code, paper_grade, on_hand_reams, daily_burn_rate,
+                        safety_stock, reorder_point, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (new_id, code, paper_grade, initial_on_hand, round(burn, 1), 130, 240, now),
+                )
+            else:
+                new_on_hand = max(0, int(row["on_hand_reams"]) + delta_reams)
+                new_burn = float(row["daily_burn_rate"])
+                if burn_rate_multiplier and burn_rate_multiplier > 0:
+                    new_burn = round(max(5.0, new_burn * burn_rate_multiplier), 1)
+                conn.execute(
+                    """
+                    UPDATE branch_inventory
+                    SET on_hand_reams = ?, daily_burn_rate = ?, updated_at = ?
+                    WHERE id = ?
+                    """,
+                    (new_on_hand, new_burn, now, row["id"]),
+                )
+            updated = conn.execute(
+                "SELECT * FROM branch_inventory WHERE branch_code = ? AND paper_grade = ?",
+                (code, paper_grade),
+            ).fetchone()
+            assert updated is not None
+            return self._row_to_inventory(updated)
