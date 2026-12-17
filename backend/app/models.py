@@ -123,6 +123,7 @@ class OverviewMetrics(BaseModel):
     total_branches: int
 
 
+<<<<<<< HEAD
 PAPER_GRADES: list[str] = [
     "20lb Copy Paper (Letter)",
     "20lb Copy Paper (Legal)",
@@ -148,10 +149,20 @@ class RecommendationStatus(str, Enum):
 
 
 class InventoryItem(BaseModel):
+=======
+class InventorySeverity(str, Enum):
+    CRITICAL = "CRITICAL"
+    WARNING = "WARNING"
+    HEALTHY = "HEALTHY"
+
+
+class InventoryRecord(BaseModel):
+>>>>>>> cbb0c20cf99c4f0c87108beaf0f9499a9a82639a
     id: str
     branch_code: str
     paper_grade: str
     on_hand_reams: int = Field(ge=0)
+<<<<<<< HEAD
     reserved_reams: int = Field(ge=0, default=0)
     reorder_point_reams: int = Field(ge=0)
     max_capacity_reams: int = Field(gt=0)
@@ -211,11 +222,34 @@ class InventoryPrediction(BaseModel):
     inbound_shipments: list[InboundShipmentSummary]
     history_14d: list[ConsumptionPoint]
     forecast_7d: list[ForecastPoint]
+=======
+    daily_burn_rate: float = Field(gt=0)
+    safety_stock: int = Field(ge=0)
+    reorder_point: int = Field(ge=0)
+    updated_at: str
+
+
+class InventoryForecast(BaseModel):
+    id: str
+    branch_code: str
+    branch_city: str
+    paper_grade: str
+    on_hand_reams: int
+    incoming_reams: int
+    delayed_incoming_reams: int
+    daily_burn_rate: float
+    safety_stock: int
+    reorder_point: int
+    days_to_stockout: float
+    projected_stockout_iso: str
+    severity: InventorySeverity
+>>>>>>> cbb0c20cf99c4f0c87108beaf0f9499a9a82639a
     updated_at: str
 
 
 class RestockRecommendation(BaseModel):
     id: str
+<<<<<<< HEAD
     target_branch: str
     source_branch: str
     paper_grade: str
@@ -296,3 +330,35 @@ class DispatchRecommendationRequest(BaseModel):
     priority: Priority | None = None
     carrier_unit: str | None = Field(default=None, min_length=2, max_length=40)
     notes: str = Field(default="", max_length=300)
+=======
+    branch_code: str
+    paper_grade: str
+    severity: InventorySeverity
+    current_on_hand: int
+    incoming_reams: int
+    days_to_stockout: float
+    recommended_origin: str
+    recommended_reams: int
+    priority: Priority
+    reason: str
+    confidence_pct: int = Field(ge=0, le=100)
+
+
+class RestockRequest(BaseModel):
+    branch_code: str = Field(min_length=2, max_length=16)
+    paper_grade: str = Field(min_length=2, max_length=80)
+    origin_branch: str | None = Field(default=None, min_length=2, max_length=16)
+    quantity_reams: int | None = Field(default=None, gt=0, le=100000)
+    priority: Priority | None = None
+
+
+class SimulateDemandRequest(BaseModel):
+    branch_code: str | None = Field(default=None, min_length=2, max_length=16)
+    paper_grade: str | None = Field(default=None, min_length=2, max_length=80)
+    reams_consumed: int | None = Field(default=None, gt=0, le=100000)
+
+
+class SimulateDemandResponse(BaseModel):
+    updated: InventoryForecast
+    recommendations: list[RestockRecommendation]
+>>>>>>> cbb0c20cf99c4f0c87108beaf0f9499a9a82639a

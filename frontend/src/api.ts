@@ -1,4 +1,5 @@
 import type {
+<<<<<<< HEAD
   AdjustInventoryPayload,
   Branch,
   BranchStatus,
@@ -9,11 +10,24 @@ import type {
   InventoryPrediction,
   InventorySnapshot,
   OverviewMetrics,
+=======
+  Branch,
+  BranchStatus,
+  CreateShipmentPayload,
+  InventoryForecast,
+  OverviewMetrics,
+  RestockPayload,
+>>>>>>> cbb0c20cf99c4f0c87108beaf0f9499a9a82639a
   RestockRecommendation,
   Shipment,
   ShipmentDetail,
   ShipmentEvent,
   ShipmentStatus,
+<<<<<<< HEAD
+=======
+  SimulateDemandPayload,
+  SimulateDemandResponse,
+>>>>>>> cbb0c20cf99c4f0c87108beaf0f9499a9a82639a
   SimulatorStatus,
 } from './types';
 
@@ -65,6 +79,7 @@ export const api = {
     request<{ updated: boolean; simulator: SimulatorStatus }>('/api/simulator/tick', {
       method: 'POST',
     }),
+<<<<<<< HEAD
   getInventorySnapshot: () => request<InventorySnapshot>('/api/inventory'),
   getInventoryEvents: (limit = 30) => request<InventoryEvent[]>(`/api/inventory/events?limit=${limit}`),
   dispatchRecommendation: (recId: string, payload?: DispatchRecommendationPayload) =>
@@ -118,4 +133,19 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+=======
+  getInventory: () => request<InventoryForecast[]>('/api/inventory'),
+  getInventoryRecommendations: () =>
+    request<RestockRecommendation[]>('/api/inventory/recommendations'),
+  restockInventory: (payload: RestockPayload) =>
+    request<ShipmentDetail>('/api/inventory/restock', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  simulateDemand: (payload?: SimulateDemandPayload) =>
+    request<SimulateDemandResponse>('/api/inventory/simulate-demand', {
+      method: 'POST',
+      body: JSON.stringify(payload ?? {}),
+    }),
+>>>>>>> cbb0c20cf99c4f0c87108beaf0f9499a9a82639a
 };

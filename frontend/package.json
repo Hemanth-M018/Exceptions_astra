@@ -1,5 +1,9 @@
 {
+<<<<<<< HEAD
   "name": "omnichain",
+=======
+  "name": "dunder-mifflin-shipment-tracker",
+>>>>>>> cbb0c20cf99c4f0c87108beaf0f9499a9a82639a
   "version": "0.1.0",
   "private": true,
   "type": "module",

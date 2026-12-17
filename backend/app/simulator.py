@@ -7,8 +7,13 @@ from typing import Any
 
 from .db import ShipmentRepository
 from .events import EventBus
+<<<<<<< HEAD
 from .models import BranchStatus, Shipment, ShipmentStatus
 from .predictor import InventoryPredictor
+=======
+from .inventory import InventoryPredictor
+from .models import BranchStatus, InventoryForecast, RestockRecommendation, Shipment, ShipmentStatus
+>>>>>>> cbb0c20cf99c4f0c87108beaf0f9499a9a82639a
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +47,11 @@ class SupplyChainSimulator:
         self.repo = repo
         self.bus = bus
         self.interval_sec = interval_sec
+<<<<<<< HEAD
         self.predictor = predictor
+=======
+        self.predictor = predictor or InventoryPredictor(repo)
+>>>>>>> cbb0c20cf99c4f0c87108beaf0f9499a9a82639a
         self._task: asyncio.Task[None] | None = None
         self._running = False
         self._ticks = 0
@@ -194,6 +203,7 @@ class SupplyChainSimulator:
         await self.bus.publish("shipment.updated", payload)
         if updated_shipment.status == ShipmentStatus.DELAYED:
             await self.bus.publish("alert.raised", {"shipment": updated_shipment.model_dump(), "event": event.model_dump()})
+<<<<<<< HEAD
 
         # Every 2nd simulator tick, draw realistic paper consumption from a branch SKU
         if self._ticks % 2 == 0 and self.predictor is not None:
@@ -227,3 +237,64 @@ class SupplyChainSimulator:
                     )
 
         return payload
+=======
+        return payload
+
+    async def simulate_demand_spike(
+        self,
+        branch_code: str | None = None,
+        paper_grade: str | None = None,
+        reams_consumed: int | None = None,
+    ) -> tuple[InventoryForecast, list[RestockRecommendation]] | None:
+        """Simulate a sudden demand spike at a branch and broadcast updated inventory forecasts."""
+        if branch_code and paper_grade:
+            target = self.repo.get_inventory_item(branch_code, paper_grade)
+            if not target:
+                return None
+        elif branch_code:
+            code = branch_code.upper()
+            candidates = [r for r in self.repo.list_inventory() if r.branch_code == code]
+            if not candidates:
+                return None
+            target = max(candidates, key=lambda r: r.on_hand_reams)
+        elif paper_grade:
+            candidates = [r for r in self.repo.list_inventory() if r.paper_grade == paper_grade]
+            if not candidates:
+                return None
+            target = max(candidates, key=lambda r: r.on_hand_reams)
+        else:
+            target = self.predictor.pick_demand_spike_target()
+            if not target:
+                return None
+
+        if reams_consumed is not None:
+            delta = -abs(reams_consumed)
+            burn_mult = None
+        else:
+            consume = max(int(target.on_hand_reams * 0.72), int(target.daily_burn_rate * 4))
+            consume = min(consume, max(0, target.on_hand_reams - 20)) if target.on_hand_reams > 30 else target.on_hand_reams
+            delta = -consume
+            burn_mult = 1.25
+
+        self.repo.adjust_inventory(
+            target.branch_code,
+            target.paper_grade,
+            delta_reams=delta,
+            burn_rate_multiplier=burn_mult,
+        )
+        forecasts = self.predictor.compute_forecasts()
+        recommendations = self.predictor.compute_recommendations()
+        updated = next(
+            (f for f in forecasts if f.branch_code == target.branch_code and f.paper_grade == target.paper_grade),
+            None,
+        )
+        assert updated is not None
+        await self.bus.publish(
+            "inventory.updated",
+            {
+                "inventory": [f.model_dump() for f in forecasts],
+                "recommendations": [r.model_dump() for r in recommendations],
+            },
+        )
+        return updated, recommendations
+>>>>>>> cbb0c20cf99c4f0c87108beaf0f9499a9a82639a
